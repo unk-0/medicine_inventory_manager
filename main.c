@@ -20,6 +20,7 @@ enum MENU
     UNREGISTER,
     WARNINGS,
     SORT,
+    UNREGISTER_PACKAGE,
     EXIT
 };
 
@@ -59,9 +60,11 @@ int search(struct medicine medicineList[], int medicineAmount, int matchesIndexe
 void editMedicineInventory(struct medicine medicineList[], int medicineAmount);
 void addPackageSizes(struct medicine *medicine, char queryString[]);
 
+// EXTRA ASSIGNMENT
 void sortMedicineList(struct medicine medicineList[], int medicineAmount);
 void swapMed(struct medicine medicineList[], int i, int j);
 char toLowerLetter(char letter);
+void unregisterPackage(struct medicine medicineList[], int medicineAmount);
 
 // OTHER
 int amountOfDigits(int nr);
@@ -153,6 +156,12 @@ void medicineListFileToArray(FILE *fp, struct medicine medicineList[], int *medi
         {
             break;
         }
+        if ((*medicineAmountP) == MAX_MEDICINE_LIST)
+        {
+            printf("Filen har for manga mediciner i sig.\n");
+            (*medicineAmountP) = FILE_CONTAINS_TOO_MANY_MEDS;
+            break;
+        }
         for (int j = 0; readChar != ';'; j++)
         {
             medicineList[i].name[j] = readChar;
@@ -162,7 +171,7 @@ void medicineListFileToArray(FILE *fp, struct medicine medicineList[], int *medi
                 medicineList[i].name[j + 1] = '\0';
             }
         }
-        for (int j = 0; j < 10; j++)
+        for (int j = 0; j < MAX_AMOUNT_OF_DIFFERENT_PACKAGING_SIZES; j++)
         {
             fscanf(fp, "%d", &readint);
             if (readint)
@@ -177,13 +186,7 @@ void medicineListFileToArray(FILE *fp, struct medicine medicineList[], int *medi
         }
         fscanf(fp, "%*c"); // \n
         (*medicineAmountP)++;
-        if ((*medicineAmountP) >=
-            MAX_MEDICINE_LIST)
-        {
-            printf("Filen har for manga mediciner i sig.\n");
-            (*medicineAmountP) = FILE_CONTAINS_TOO_MANY_MEDS;
-            break;
-        }
+
     }
 }
 
@@ -269,7 +272,8 @@ void menu(struct medicine medicineList[], int *medicineAmountP, int *select)
            "(6) Avregistrera lakemedel\n"
            "(7) Varningar\n"
            "(8) Sortera\n"
-           "(9) Avsluta\n\n");
+           "(9) Ta bort storlek\n"
+           "(10) Avsluta\n\n");
     printf("Ange val: ");
     scanf("%d", select);
     switch (*select)
@@ -306,6 +310,10 @@ void menu(struct medicine medicineList[], int *medicineAmountP, int *select)
     case SORT:
         printf("Registret sorterat\n");
         sortMedicineList(medicineList, *medicineAmountP);
+        break;
+    case UNREGISTER_PACKAGE:
+        printf("Ta bort storlek\n");
+        unregisterPackage(medicineList, *medicineAmountP);
         break;
     default:
         break;
@@ -405,12 +413,12 @@ void menuAddPackageSizes(struct medicine medicineList[], int medicineAmount)
 
 void addPackageSizes(struct medicine *medicineP, char queryString[])
 {
-    if ((*medicineP).amountOfPackageTypes == 10)
+    if ((*medicineP).amountOfPackageTypes == MAX_AMOUNT_OF_DIFFERENT_PACKAGING_SIZES)
     {
         printf("Saknas plats for ytterligare storlek\n");
     }
     int readInt = 0;
-    while ((*medicineP).amountOfPackageTypes < 10)
+    while ((*medicineP).amountOfPackageTypes < MAX_AMOUNT_OF_DIFFERENT_PACKAGING_SIZES)
     {
         printf("%s", queryString);
         scanf("%d", &readInt);
@@ -420,8 +428,9 @@ void addPackageSizes(struct medicine *medicineP, char queryString[])
         }
         struct package *newPkgP = &(*medicineP).packages[(*medicineP).amountOfPackageTypes]; // ptr to new pkg
         (*newPkgP).size = readInt;
+        (*newPkgP).amount = 0;
         ((*medicineP).amountOfPackageTypes)++;
-        if ((*medicineP).amountOfPackageTypes == 10)
+        if ((*medicineP).amountOfPackageTypes == MAX_AMOUNT_OF_DIFFERENT_PACKAGING_SIZES)
         {
             printf("Max antal storlekar uppnatt.\n");
         }
@@ -481,6 +490,48 @@ void unregisterMedicine(struct medicine medicineList[], int *medicineAmountP)
     (*medicineAmountP)--;
 }
 
+void unregisterPackage(struct medicine medicineList[], int medicineAmount)
+{
+    int matchIndex = MULTIPLE_MATCHES_FOUND;
+    matchIndex = menuSearch(medicineList, medicineAmount);
+    while (matchIndex == MULTIPLE_MATCHES_FOUND)
+    {
+        printf("Du fick inte endast ett alternativ. Vanligen gor en ny sokning.\n");
+        matchIndex = menuSearch(medicineList, medicineAmount);
+    }
+
+    bool matchPackage = false;
+    int readInt = 0;
+    int removePackageIndex = 0;
+    while (!matchPackage)
+    {
+        printf("Ange storlek som du vill ta bort: ");
+        scanf("%d", &readInt);
+
+        for (int i = 0; i < medicineList[matchIndex].amountOfPackageTypes; i++)
+        {
+            if (medicineList[matchIndex].packages[i].size == readInt)
+            {
+                matchPackage = true;
+                removePackageIndex = i;
+            }
+        }
+        if (!matchPackage)
+        {
+            printf("Den storleken finns ej.\n");
+        }
+    }
+
+    printf("Storleken %d tas bort for %s.\n", readInt, medicineList[matchIndex].name);
+    for (int i = removePackageIndex; i < medicineList[matchIndex].amountOfPackageTypes - 1; i++)
+    {
+        medicineList[matchIndex].packages[i] = medicineList[matchIndex].packages[i + 1];
+    }
+    medicineList[matchIndex].packages[medicineList[matchIndex].amountOfPackageTypes - 1].size = 0;
+    medicineList[matchIndex].packages[medicineList[matchIndex].amountOfPackageTypes - 1].amount = 0;
+    (medicineList[matchIndex].amountOfPackageTypes)--;
+}
+
 void warnings(struct medicine medicineList[], int medicineAmount)
 {
     printf("Under vilket saldo vill du ha varningar: ");
@@ -532,6 +583,7 @@ void saveMedicineListToFile(struct medicine medicineList[], int medicineAmount, 
         fprintf(fp, "\n");
     }
     fprintf(fp, "#");
+    fclose(fp);
 }
 
 void sortMedicineList(struct medicine medicineList[], int medicineAmount)
@@ -540,7 +592,16 @@ void sortMedicineList(struct medicine medicineList[], int medicineAmount)
     {
         for (int j = 0; j < medicineAmount - i - 1; j++)
         {
-            if (toLowerLetter(medicineList[j].name[0]) > toLowerLetter(medicineList[j + 1].name[0]))
+            int shift = 0;
+            while (toLowerLetter(medicineList[j].name[shift]) == toLowerLetter(medicineList[j + 1].name[shift]))
+            {
+                shift++;
+                if (medicineList[j].name[shift+1] == '\0')
+                {
+                    break;
+                } 
+            }
+            if (toLowerLetter(medicineList[j].name[shift]) > toLowerLetter(medicineList[j + 1].name[shift]))
             {
                 swapMed(medicineList, j, j + 1);
             }
