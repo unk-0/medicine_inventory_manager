@@ -19,6 +19,7 @@ enum MENU
     EDIT_MEDICINE_INVENTORY,
     UNREGISTER,
     WARNINGS,
+    SORT,
     EXIT
 };
 
@@ -57,6 +58,10 @@ void warnings(struct medicine medicineList[], int medicineAmount);
 int search(struct medicine medicineList[], int medicineAmount, int matchesIndexes[], char searchString[], char mode[]);
 void editMedicineInventory(struct medicine medicineList[], int medicineAmount);
 void addPackageSizes(struct medicine *medicine, char queryString[]);
+
+void sortMedicineList(struct medicine medicineList[], int medicineAmount);
+void swapMed(struct medicine medicineList[], int i, int j);
+char toLowerLetter(char letter);
 
 // OTHER
 int amountOfDigits(int nr);
@@ -263,7 +268,8 @@ void menu(struct medicine medicineList[], int *medicineAmountP, int *select)
            "(5) Andra lagersaldot för ett lakemedel\n"
            "(6) Avregistrera lakemedel\n"
            "(7) Varningar\n"
-           "(8) Avsluta\n\n");
+           "(8) Sortera\n"
+           "(9) Avsluta\n\n");
     printf("Ange val: ");
     scanf("%d", select);
     switch (*select)
@@ -271,7 +277,6 @@ void menu(struct medicine medicineList[], int *medicineAmountP, int *select)
     case REGISTER:
         registerNewMedicine(medicineList, medicineAmountP);
         break;
-
     case PRINT_ALL:
         printf("Antal lakemedel i systemet: %d\n", *medicineAmountP);
         printMedicineList(medicineList, *medicineAmountP);
@@ -297,6 +302,10 @@ void menu(struct medicine medicineList[], int *medicineAmountP, int *select)
     case WARNINGS:
         printf("Varningar\n");
         warnings(medicineList, *medicineAmountP);
+        break;
+    case SORT:
+        printf("Registret sorterat\n");
+        sortMedicineList(medicineList, *medicineAmountP);
         break;
     default:
         break;
@@ -523,4 +532,35 @@ void saveMedicineListToFile(struct medicine medicineList[], int medicineAmount, 
         fprintf(fp, "\n");
     }
     fprintf(fp, "#");
+}
+
+void sortMedicineList(struct medicine medicineList[], int medicineAmount)
+{
+    for (int i = 0; i < medicineAmount - 1; i++)
+    {
+        for (int j = 0; j < medicineAmount - i - 1; j++)
+        {
+            if (toLowerLetter(medicineList[j].name[0]) > toLowerLetter(medicineList[j + 1].name[0]))
+            {
+                swapMed(medicineList, j, j + 1);
+            }
+        }
+    }
+}
+
+char toLowerLetter(char letter)
+{
+    int capitalLetterOffset = 'a' - 'A';
+    if (letter < 'a')
+    {
+        return (letter + capitalLetterOffset);
+    }
+    return letter;
+}
+
+void swapMed(struct medicine medicineList[], int i, int j)
+{
+    struct medicine temp = medicineList[i];
+    medicineList[i] = medicineList[j];
+    medicineList[j] = temp;
 }
